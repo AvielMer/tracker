@@ -264,10 +264,10 @@ export async function renderStats(el, ctx) {
       });
     }
 
-    if (ask.has('amount')) {
+    if (ask.has('amount') || ask.has('price')) {
       const items = mine.filter((e) => e.amount != null).map((e) => ({ ms: Date.parse(e.ts), v: e.amount }));
       if (items.length) {
-        const u = ev.amount?.unit || mine.find((e) => e.unit)?.unit || '';
+        const u = (ev.price || ev.amount)?.unit || mine.find((e) => e.unit)?.unit || '';
         const bars = perBucket(items, (it) => it.v);
         charts.push({
           title: t('Amount ({unit})', { unit: u }),

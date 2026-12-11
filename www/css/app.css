@@ -294,6 +294,22 @@ main { padding: 4px 12px 8px; max-width: 720px; margin: 0 auto; }
 .chip small { font-size: 12px; font-weight: 400; margin-inline-start: 2px; }
 .chip.other { font-size: 13px; font-weight: 600; color: var(--muted); }
 .chips.wide .chip { font-size: 16px; padding: 0 8px; }
+/* Price plans (pricing.js): one full-width row per plan, price at the end. */
+.price-since { margin-bottom: 8px; }
+.chips.plans { grid-template-columns: 1fr; }
+.chips.plans .chip.plan { height: auto; min-height: 60px; padding: 8px 14px; display: flex; align-items: center; gap: 12px; text-align: start; }
+.chip.plan .plan-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.chip.plan .plan-name { font-size: 16px; }
+.chip.plan small { margin: 0; color: var(--muted); }
+.chip.plan.on small { color: inherit; }
+.chip.plan b { font-size: 20px; white-space: nowrap; }
+.chip.plan .pill { font-size: 11px; padding: 1px 8px; vertical-align: middle; }
+.price-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; align-items: end; }
+.price-fine summary { cursor: pointer; padding: 12px 0; font-weight: 600; }
+.price-preview { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; }
+.price-preview th, .price-preview td { padding: 4px 2px; text-align: center; }
+.price-preview th { color: var(--muted); font-weight: 500; }
+.price-preview .mine { background: var(--accent-soft); font-weight: 700; }
 .ask-cfg { margin-block: 4px 8px; margin-inline: 32px 0; }
 .ask-cfg[hidden] { display: none; }
 .bp-row { display: flex; align-items: flex-end; gap: 8px; margin: 8px 0; }

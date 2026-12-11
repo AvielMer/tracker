@@ -60,6 +60,12 @@ To change the order, tap **Reorder** there and drag a button by its dots.
 - **Your own lists to tap:** a button can ask its own lists of answers,
   each with a small emoji if you like (for example "🩸 Light, 🩸🩸 Heavy"),
   one answer or several at once.
+- **Prices by days since last time:** for a visit like a haircut, where
+  going again sooner costs less and waiting longer costs more. After a tap
+  the app shows how many days it has been and what four different price
+  plans would charge; tap what you paid. Set the normal price, the usual
+  days between visits and your plan in the button's settings, with a table
+  comparing the plans.
 - **Daily goals:** for example 8 glasses of water: the button shows 3/8
   and a bar that fills up.
 - **Cycle tab (comes with the Girl theme):** the first time you switch to

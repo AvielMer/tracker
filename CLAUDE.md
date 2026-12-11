@@ -121,7 +121,9 @@ one to the list), "amount" (one-tap values from
 up), "bp" (blood pressure + pulse, see below), "measures" (the
 button's own number fields from "measures": [{"id": "weight", "name":
 "Weight", "unit": "kg"}]; ids never change once created), "lists" (the
-button's own pick-lists, see "Pick-lists" in the project notes), "note".
+button's own pick-lists, see "Pick-lists" in the project notes), "price"
+(a visit's price from the days since the last one; see "Price plans" in
+the project notes), "note".
 If only one question is asked, one tap on the answer saves (for "lists":
 only a single one-answer list).
 "goal": how many a day (1-1000, e.g. 8 glasses of water): the tile shows
@@ -686,6 +688,23 @@ Example:
     it happens, other days get the shape in between.
   - Days are midnight to midnight (they really begin at sunset; the hint
     says so). Header order: date, Hebrew, Muslim, moon.
+- Price plans (asked for as "a barber: normally 50 ₪ a month; going again
+  sooner = less work so I pay less, later = more hair so I pay more", then
+  "make all of them plans so I can check each one"): ask "price" +
+  config "price": {"unit", "base", "days" (usual gap 1-365), "plan":
+  growth|proportional|capped|steps, optional "fixed" (default base/2),
+  "min" (base×0.3), "max" (base×1.5), "steps" [{"from", "price"}]
+  (default 0/⅓/⅔/7⁄6 of days at 0.6/0.8/1/1.2×base)}. `pricing.js` is pure
+  (test in node). growth = fixed + (base−fixed)×days/usual, ≤ max;
+  proportional = base×days/usual, ≥ min; capped = growth but ≤ base;
+  steps = last step reached. Gap = calendar days since the button's
+  previous entry (first ever = the usual gap). The sheet lists ALL plans
+  (yours first, "your plan" pill) with their price; tap = record
+  "amount" + "unit" (same fields as "amount", so Log edit, Stats totals,
+  CSV just work); "Other…" types it. Not with "amount" (validated). The
+  button editor has unit/base/days, plan radios, "Fine-tune the plans"
+  (empty = derived) and a live table of each plan at 7/14/usual/45/60
+  days. Ready-made "haircut" (50 ₪ / 30 days, growth) in en/he/ru.
 - Event buttons can have "color": "#rrggbb" (validated; editor offers
   10 swatches in config.js COLORS). Missing color = plain gray button.
 - ts includes milliseconds (…T15:03:05.123+03:00) so entries made in

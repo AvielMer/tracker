@@ -8,6 +8,7 @@
 
 import * as storage from './storage.js';
 import { getLang } from './i18n.js';
+import { checkPrice } from './pricing.js';
 
 const KEY_TEXT = 'config_text';      // what the user saved (may be broken)
 const KEY_GOOD = 'config_last_good'; // last version that validated
@@ -22,7 +23,9 @@ const KEY_GOOD = 'config_last_good'; // last version that validated
 // 5 (great) in the record's "mood" field.
 // "lists" asks the button's own pick-lists (lists.js), stored in the
 // record's "answers" object.
-export const ASK_FIELDS = ['mood', 'intensity', 'duration_min', 'choice', 'lists', 'amount', 'count', 'bp', 'measures', 'note'];
+// "price" works out what a visit costs from the days since the last one
+// (pricing.js) and saves what was paid as "amount" + "unit".
+export const ASK_FIELDS = ['mood', 'intensity', 'duration_min', 'choice', 'lists', 'amount', 'price', 'count', 'bp', 'measures', 'note'];
 // Reminder days, indexed like Date.getDay().
 export const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const EXERCISE_TYPES = ['reps', 'seconds'];
@@ -100,6 +103,11 @@ export function validateConfig(obj) {
         errors.push(`${at}: "amount" must look like { "unit": "mg", "values": [200, 400] }`);
       }
     }
+    if ('price' in ev || ask.includes('price')) {
+      const err = checkPrice(ev.price);
+      if (err) errors.push(`${at}: ${err}`);
+    }
+    if (ask.includes('price') && ask.includes('amount')) errors.push(`${at}: "price" and "amount" both fill the amount — ask only one of them`);
     // "lists": several pick-lists, each { id, name, options, multi? }; an
     // option is a name or { name, icon } (a short emoji). See lists.js.
     if ('lists' in ev || ask.includes('lists')) {

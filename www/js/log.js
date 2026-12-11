@@ -152,6 +152,7 @@ export function openDetails(ctx, e) {
   const { state } = ctx;
   const item = state.config.events.find((x) => x.id === e.item_id);
   const ask = new Set(item?.ask || []);
+  if (ask.has('price')) ask.add('amount'); // a price is saved as the amount paid
   // An end's duration is worked out from the two times, not typed.
   const fields = EDIT_FIELDS.filter(([k, , , a]) => (e[k] != null || (a && ask.has(a)))
     && !(e.kind === 'event_end' && k === 'duration_min'));
@@ -159,7 +160,7 @@ export function openDetails(ctx, e) {
   const mDefs = ask.has('measures') || e.measures || inherited ? measureDefs(state, e, e.measures || inherited) : [];
   const lDefs = ask.has('lists') || e.answers ? listDefs(item, e.answers) : [];
   const otherSeries = bpSeriesNear(state, e);
-  const unit = e.unit || item?.amount?.unit || '';
+  const unit = e.unit || (item?.price || item?.amount)?.unit || '';
   const info = [
     e.nth_today ? t('#{n} that day', { n: e.nth_today }) : '',
     e.bp_sys != null && e.set_no ? t('reading {n} of a series', { n: e.set_no }) : '',

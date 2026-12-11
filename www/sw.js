@@ -6,7 +6,7 @@
 // NOT in the list on purpose: fun/pack.js, the cute animations — the app
 // downloads them only when asked and keeps them itself (js/funpack.js).
 
-const VERSION = 'v31';
+const VERSION = 'v32';
 const CACHE = `tracker-${VERSION}`;
 
 const SHELL = [
@@ -41,6 +41,7 @@ const SHELL = [
   './js/moon.js',
   './js/lists.js',
   './js/log.js',
+  './js/pricing.js',
   './js/record.js',
   './js/reminders.js',
   './js/settings.js',

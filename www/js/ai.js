@@ -49,6 +49,11 @@ events = the one-tap buttons:
     "mood" ("How do you feel?" as five faces, saved as 1 = awful … 5 = great),
     "intensity" (1-10), "duration_min" (minutes), "choice" (needs "choices": ["Paracetamol", "Ibuprofen"]),
     "amount" (needs "amount": {"unit": "mg", "values": [200, 400]}), "count" (how many at once),
+    "price" (the price of a visit by the days since the last one, e.g. a barber; needs
+      "price": {"unit": "₪", "base": 50, "days": 30, "plan": "growth"} — base = the normal price after "days" days;
+      plan: "growth" (fixed part + growth, top limit), "proportional" (in step with the days, small minimum),
+      "capped" (cheaper early, never above base) or "steps"; optional "fixed", "min", "max",
+      "steps": [{"from": 0, "price": 30}, {"from": 10, "price": 40}]; saved as the amount paid; not with "amount"),
     "bp" (blood pressure + pulse; can only be combined with "measures" and "note"),
     "measures" (own number fields; needs "measures": [{"id": "weight", "name": "Weight", "unit": "kg"}]),
     "lists" (own lists of answers to tap, each answer can have a small emoji icon; needs
