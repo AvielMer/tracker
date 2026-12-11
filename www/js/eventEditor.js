@@ -7,6 +7,7 @@ import {
 import { remindEditorHtml, remindTimes, wireRemindEditor } from './reminders.js';
 import { optionsToText, optName, parseOptions } from './lists.js';
 import { icon } from './icons.js';
+import { PLANS, PLAN_TEXT, parseSteps, planPrice, priceSettings, stepsToText } from './pricing.js';
 import { esc } from './util.js';
 import { t } from './i18n.js';
 
@@ -18,6 +19,7 @@ const ASK_OPTIONS = [
   ['choice', 'ASK_choice'],
   ['lists', 'ASK_lists'],
   ['amount', 'ASK_amount'],
+  ['price', 'Price by days since last time'],
   ['count', 'ASK_count'],
   ['bp', 'ASK_bp'],
   ['measures', 'ASK_measures'],
@@ -32,6 +34,7 @@ const ASK_SHORT = {
   duration_min: 'how long',
   choice: 'which one',
   amount: 'how much',
+  price: 'the price',
   count: 'how many',
   bp: 'blood pressure and pulse',
   note: 'a note',
@@ -113,6 +116,73 @@ function measureRow(m = {}) {
   </div>`;
 }
 
+// The price settings (pricing.js): unit, normal price, usual gap, your
+// plan, optional fine-tuning, and a table of what each plan charges after
+// 7 … 60 days — so the plans can be compared before a single visit.
+function priceCfgHtml(p, shown) {
+  const cur = p || { unit: '₪', base: 50, days: 30, plan: 'growth' };
+  const num = (k, lbl, ph) => `<label class="label-block">${esc(t(lbl))}<input class="input" data-p="${k}" inputmode="decimal" value="${esc(p?.[k] ?? (ph ? '' : cur[k] ?? ''))}" placeholder="${esc(ph || '')}"></label>`;
+  return `<div class="ask-cfg" data-cfg="price" ${shown ? '' : 'hidden'}>
+    <div class="price-row">
+      ${num('base', 'Normal price')}
+      ${num('days', 'Normal days between visits')}
+      <label class="label-block">${esc(t('Currency'))}<input class="input" data-p="unit" value="${esc(cur.unit)}"></label>
+    </div>
+    <div class="label">${t('Your plan')}</div>
+    ${PLANS.map((pl) => `<label class="check"><input type="radio" name="price-plan" data-plan="${pl}" ${pl === (cur.plan || 'growth') ? 'checked' : ''}> <span>${esc(t(PLAN_TEXT[pl][0]))}<br><small class="muted">${esc(t(PLAN_TEXT[pl][1]))}</small></span></label>`).join('')}
+    <div data-ptable></div>
+    <details class="price-fine"><summary>${t('Fine-tune the plans')}</summary>
+      ${num('fixed', 'Fixed part (base + growth, never more)', ' ')}
+      ${num('min', 'Minimum (in step with the days)', ' ')}
+      ${num('max', 'Top limit (base + growth)', ' ')}
+      <label class="label-block">${esc(t('Price steps (from day: price)'))}<input class="input" data-p="steps" dir="ltr" value="${esc(p?.steps ? stepsToText(p.steps) : '')}"></label>
+      <div class="small muted">${esc(t('Empty = worked out from the normal price.'))}</div>
+    </details>
+  </div>`;
+}
+
+// Reads the price fields: { price } or { error }. Only the fine-tune
+// values actually typed are saved; the rest follow the normal price.
+function readPrice(root) {
+  const v = (k) => root.querySelector(`[data-p="${k}"]`).value.trim().replace(',', '.');
+  const price = {
+    unit: v('unit'),
+    base: Number(v('base')),
+    days: Number(v('days')),
+    plan: root.querySelector('[data-plan]:checked')?.dataset.plan || 'growth',
+  };
+  if (!(price.base > 0)) return { error: t('Type the normal price, e.g. 50') };
+  if (!(Number.isInteger(price.days) && price.days >= 1 && price.days <= 365)) return { error: t('Normal days between visits: a whole number from 1 to 365') };
+  for (const k of ['fixed', 'min', 'max']) {
+    if (!v(k)) continue;
+    const n = Number(v(k));
+    if (!(n >= 0) || (k === 'max' && !(n > 0))) return { error: t('Please type a number') };
+    price[k] = n;
+  }
+  if (v('steps')) {
+    const steps = parseSteps(v('steps'));
+    if (!steps || new Set(steps.map((x) => x.from)).size !== steps.length) return { error: t('Price steps must look like: 0: 30, 10: 40, 20: 50') };
+    price.steps = steps;
+  }
+  return { price };
+}
+
+function wirePrice(root) {
+  const draw = () => {
+    const box = root.querySelector('[data-ptable]');
+    const r = readPrice(root);
+    if (r.error) { box.innerHTML = `<div class="small muted">${esc(r.error)}</div>`; return; }
+    const s = priceSettings(r.price);
+    const days = [...new Set([7, 14, s.days, 45, 60])].sort((a, b) => a - b);
+    box.innerHTML = `<div class="label">${t('What each plan charges')}</div>
+      <table class="price-preview"><tr><th>${t('Days')}</th>${PLANS.map((pl) => `<th class="${pl === s.plan ? 'mine' : ''}">${esc(t(PLAN_TEXT[pl][0]))}</th>`).join('')}</tr>
+      ${days.map((d) => `<tr><th>${d}</th>${PLANS.map((pl) => `<td class="${pl === s.plan ? 'mine' : ''}">${planPrice(r.price, pl, d)}</td>`).join('')}</tr>`).join('')}</table>`;
+  };
+  root.querySelector('[data-cfg="price"]').addEventListener('input', draw);
+  root.querySelector('[data-cfg="price"]').addEventListener('change', draw);
+  draw();
+}
+
 const splitList = (s) => s.split(',').map((x) => x.trim()).filter(Boolean);
 
 // ev = existing event to edit, or null to add a new one.
@@ -149,6 +219,7 @@ export function openEventEditor(ctx, ev) {
         <input class="input" data-f="unit" value="${esc(cur.amount?.unit || '')}" placeholder="${esc(t('Unit, e.g. mg or pills'))}">
         <input class="input" data-f="values" value="${esc((cur.amount?.values || []).join(', '))}" placeholder="${esc(t('Quick numbers, e.g. 200, 400, 500'))}">
         <div class="small muted">${esc(t('AMOUNT_HINT'))}</div></div>` : ''}
+      ${k === 'price' ? priceCfgHtml(cur.price, ask.has('price')) : ''}
       ${k === 'measures' ? `<div class="ask-cfg" data-cfg="measures" ${ask.has('measures') ? '' : 'hidden'}>
         <div data-mlist>${(cur.measures?.length ? cur.measures : [{}]).map(measureRow).join('')}</div>
         <button class="btn" data-madd>${t('+ Add a number')}</button></div>` : ''}
@@ -207,6 +278,7 @@ export function openEventEditor(ctx, ev) {
     if (e.target.closest('[data-mdel]')) e.target.closest('.mdef').remove();
   });
   root.querySelectorAll('[data-act="cancel"]').forEach((b) => b.addEventListener('click', () => ctx.closeSheet()));
+  wirePrice(root);
   const readRemind = wireRemindEditor(root);
 
   root.querySelector('[data-act="save"]').addEventListener('click', async () => {
@@ -255,6 +327,9 @@ export function openEventEditor(ctx, ev) {
     const goal = goalRaw ? Number(goalRaw) : null;
     if (goalRaw && !(Number.isInteger(goal) && goal >= 1 && goal <= 1000)) { ctx.toast(t('The goal must be a whole number from 1 to 1000')); return; }
     if (chosen.includes('choice') && !choices.length) { ctx.toast(t('Type at least one type, e.g. Paracetamol')); return; }
+    if (chosen.includes('amount') && chosen.includes('price')) { ctx.toast(t('Pick either Amount or Price — both fill in the amount')); return; }
+    const priceRes = readPrice(root);
+    if (chosen.includes('price') && priceRes.error) { ctx.toast(priceRes.error); return; }
     if (chosen.includes('amount')) {
       if (!unit) { ctx.toast(t('Type a unit for the amount, e.g. mg')); return; }
       if (!values.length || values.some((v) => !(v > 0))) { ctx.toast(t('Amount numbers must look like: 200, 400')); return; }
@@ -282,6 +357,8 @@ export function openEventEditor(ctx, ev) {
     if (goal) item.goal = goal; else delete item.goal;
     if (chosen.includes('amount')) item.amount = { unit, values };
     else if (!(unit && values.length && values.every((v) => v > 0))) delete item.amount;
+    if (chosen.includes('price')) item.price = priceRes.price;
+    else if (priceRes.error) delete item.price;
     if (remind.list.length) item.remind = remind.list; else delete item.remind;
     if (isNew) cfg.events.push(item);
 

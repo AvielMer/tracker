@@ -9,6 +9,8 @@
     {"id": "water_bottle", "name": "בקבוק מים", "color": "#4f9cf9", "span": true, "ask": ["amount"], "amount": {"unit": "ל׳", "values": [0.5, 1, 1.5, 2]}},
     {"id": "coffee", "name": "קפה", "color": "#d4a72c", "ask": ["count"]},
     { "id": "drink_water", "name": "שתיית מים", "color": "#4f9cf9", "goal": 8 },
+    { "id": "haircut", "name": "תספורת", "color": "#8b949e", "ask": ["price"],
+      "price": { "unit": "₪", "base": 50, "days": 30, "plan": "growth" } },
     { "id": "period", "name": "מחזור", "color": "#e0559a", "span": true },
     {
       "id": "period_diary", "name": "יומן מחזור", "color": "#b06ad9", "ask": ["lists", "measures", "note"],

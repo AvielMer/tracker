@@ -10,6 +10,7 @@ import { openAddButtonSheet } from './eventEditor.js';
 import { ownedIds } from './tabs.js';
 import { listsHtml, wireLists } from './lists.js';
 import { icon } from './icons.js';
+import { PLANS, PLAN_TEXT, daysBetween, planPrice, priceSettings } from './pricing.js';
 import {
   esc, fmtDuration, friendlyDay, hhmm, isoWithTz, localDate, localTime,
 } from './util.js';
@@ -252,8 +253,35 @@ function chips(field, values, opts = {}) {
     opts.other ? `<button class="chip other" data-other="1">${t('Other…')}</button>` : ''}</div>`;
 }
 
+// The price sheet: the days since the last visit, then what EVERY plan
+// charges for them (asked for as "make all of them plans so I can check
+// each one"). Your plan comes first. Tap = the amount paid.
+function priceHtml(ev, gap) {
+  const s = priceSettings(ev.price);
+  const days = gap ? gap.days : s.days;
+  const money = (v) => `${v} ${s.unit}`.trim();
+  const order = [s.plan, ...PLANS.filter((p) => p !== s.plan)];
+  const since = gap
+    ? t('{n} days since the last visit ({day})', { n: gap.days, day: friendlyDay(gap.date) })
+    : t('First visit — priced as a normal {n}-day gap', { n: s.days });
+  return `<div class="price-since">${esc(since)}<br><span class="muted small">${esc(t('Normal: {price} every {n} days', { price: money(s.base), n: s.days }))}</span></div>
+    <div class="chips plans" data-field="amount">${order.map((p) => {
+      const v = planPrice(ev.price, p, days);
+      return `<button class="chip plan" data-v="${v}"><span class="plan-text"><span class="plan-name">${esc(t(PLAN_TEXT[p][0]))}${p === s.plan ? ` <span class="pill">${esc(t('your plan'))}</span>` : ''}</span>
+        <small>${esc(t(PLAN_TEXT[p][1]))}</small></span><b>${esc(money(v))}</b></button>`;
+    }).join('')}<button class="chip other" data-other="1">${t('Other…')}</button></div>
+    <div class="small muted">${esc(t('Tap what you paid.'))}</div>`;
+}
+
+// The visit before `rec` of the same button: { date, days } or null.
+function lastVisit(entries, ev, rec) {
+  const prev = [...entries].reverse().find((e) => e.id !== rec.id && e.item_id === ev.id
+    && COUNTED.has(e.kind) && Date.parse(e.ts) < Date.parse(rec.ts));
+  return prev ? { date: prev.date, days: daysBetween(prev.date, rec.date) } : null;
+}
+
 // One sheet section per "ask" field, in the order the config lists them.
-function askSection(ev, field) {
+function askSection(ev, field, extra = {}) {
   switch (field) {
     case 'mood':
       return [t('How do you feel?'), `<div class="chips mood" data-field="mood">${MOODS.map(([v, face, label]) =>
@@ -268,6 +296,8 @@ function askSection(ev, field) {
       return [null, listsHtml(ev.lists || [])];
     case 'amount':
       return [t('Amount ({unit})', { unit: ev.amount.unit }), chips('amount', ev.amount.values, { other: true })];
+    case 'price':
+      return [t('Price'), priceHtml(ev, extra.gap)];
     case 'count':
       return [t('How many'), chips('count', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])];
     case 'measures':
@@ -336,7 +366,8 @@ function openAskSheet(ctx, ev, rec) {
   const values = {};
   let day = rec.date;
 
-  const sections = ask.map((f) => askSection(ev, f)).filter(Boolean);
+  const gap = ask.includes('price') ? lastVisit(ctx.state.entries, ev, rec) : null;
+  const sections = ask.map((f) => askSection(ev, f, { gap })).filter(Boolean);
   const body = sections.map(([title, html]) => `<div class="field">${title ? `<div class="label">${esc(title)}</div>` : ''}${html}</div>`).join('');
   const root = ctx.openSheet(diary ? `
     <div class="diary-head">
@@ -372,7 +403,7 @@ function openAskSheet(ctx, ev, rec) {
     if (answers) values.answers = answers;
     const note = root.querySelector('[data-field="note"]');
     if (note && note.value.trim()) values.note = note.value.trim();
-    if (values.amount != null) values.unit = ev.amount.unit;
+    if (values.amount != null) values.unit = (ev.price || ev.amount)?.unit || '';
     if (day !== rec.date) {
       // Put on an earlier day, at the same time of day; its number is
       // counted within THAT day (as when moving it in the Log).
